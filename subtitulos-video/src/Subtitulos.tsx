@@ -1,0 +1,105 @@
+import React from 'react';
+import {AbsoluteFill, Easing, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {measureText} from '@remotion/layout-utils';
+import LINEAS from './lineas.json';
+
+/** Palabra con su tiempo (segundos) según la transcripción. */
+type Palabra = {w: string; s: number; e: number};
+const lineas = LINEAS as Palabra[][];
+
+export const FPS = 30;
+export const DURACION_S = 19.56;
+
+// Estilo: Helvetica Neue Regular (aquí Nimbus Sans, su clon libre), blanco, tracking apretado.
+const FUENTE = '"Helvetica Neue", "Nimbus Sans", Helvetica, Arial, sans-serif';
+const TAM = 94; // tamaño de la referencia (1080×1920)
+const TRACKING = '-0.045em';
+const ANCHO_MAX = 1000; // si una línea larga no cabe, se reduce solo lo necesario
+const CENTRO_Y = 1250; // altura de la línea en la referencia
+
+// Animación del vídeo de referencia: cada palabra sube desde abajo,
+// desenfocada y transparente, y se asienta con una salida suave.
+const ENTRADA = 0.25; // s por palabra
+const ADELANTO = 0.04; // s: aparece un instante antes de oírse
+const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+const COLA = 0.6; // s que la última línea se queda tras la última palabra
+const SALIDA = 0.12; // s de fundido al cambiar de línea
+
+// Un solo tamaño para todo el vídeo: el de la referencia, o el mayor con el que
+// cabe la línea más larga (así el tamaño no salta de una línea a otra).
+let TAM_UNICO = 0;
+const tamañoLinea = (_texto: string) => {
+  if (!TAM_UNICO) {
+    const anchos = lineas.map(
+      (l) => measureText({text: l.map((p) => p.w).join(' '), fontFamily: FUENTE, fontSize: TAM, fontWeight: '400', letterSpacing: TRACKING}).width,
+    );
+    const max = Math.max(...anchos);
+    TAM_UNICO = max > ANCHO_MAX ? (TAM * ANCHO_MAX) / max : TAM;
+  }
+  return TAM_UNICO;
+};
+
+const Linea: React.FC<{palabras: Palabra[]; fin: number}> = ({palabras, fin}) => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const inicio = palabras[0].s - ADELANTO;
+  if (t < inicio || t >= fin) return null;
+  const tam = tamañoLinea(palabras.map((p) => p.w).join(' '));
+  const salida = interpolate(t, [fin - SALIDA, fin], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: CENTRO_Y - tam * 0.6,
+        display: 'flex',
+        justifyContent: 'center',
+        gap: `0 ${tam * 0.24}px`,
+        fontFamily: FUENTE,
+        fontWeight: 400,
+        fontSize: tam,
+        letterSpacing: TRACKING,
+        lineHeight: 1.2,
+        color: '#fff',
+        whiteSpace: 'nowrap',
+        opacity: salida,
+      }}
+    >
+      {palabras.map((p, i) => {
+        const a = p.s - ADELANTO;
+        const k = interpolate(t, [a, a + ENTRADA], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE});
+        const op = interpolate(t, [a, a + ENTRADA * 0.7], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        return (
+          <span
+            key={i}
+            style={{
+              display: 'inline-block',
+              opacity: op,
+              transform: `translateY(${(1 - k) * 0.45}em)`,
+              filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
+            }}
+          >
+            {p.w}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+export const Subtitulos: React.FC = () => {
+  const {durationInFrames} = useVideoConfig();
+  const total = durationInFrames / FPS;
+  return (
+    <AbsoluteFill style={{background: '#000'}}>
+      <OffthreadVideo src={staticFile('video.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      {lineas.map((l, i) => {
+        const siguiente = lineas[i + 1];
+        const ultima = l[l.length - 1].e + COLA;
+        const fin = Math.min(siguiente ? siguiente[0].s - ADELANTO : total, siguiente ? Math.max(ultima, siguiente[0].s - ADELANTO) : ultima);
+        return <Linea key={i} palabras={l} fin={fin} />;
+      })}
+    </AbsoluteFill>
+  );
+};
