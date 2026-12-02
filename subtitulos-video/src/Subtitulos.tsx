@@ -126,6 +126,15 @@ const arranquesDe = (palabras: Palabra[]) => {
   palabras.forEach((p, i) => a.push(Math.max(p.s - ADELANTO, i ? a[i - 1] + ESCALON : -Infinity)));
   return a;
 };
+// Música de fondo (instrumental original generada con IA): ~14 dB por debajo de la voz,
+// con entrada y salida suaves para no tapar lo que se dice.
+const VOLUMEN_MUSICA = 0.115;
+const FUNDIDO_MUSICA = 1.2; // s
+
+// Click de cámara muy suave en cada corte de plano (más bajo que los pops).
+const CORTES = [3, 7.2];
+const VOLUMEN_CLICK = 0.06; // pico ~ -26 dBFS, unos 10 dB por debajo de los pops
+
 const POPS = lineas.flatMap((l) => arranquesDe(l)).map((t) => Math.max(0, Math.round(t * FPS)));
 
 export const Subtitulos: React.FC = () => {
@@ -144,6 +153,21 @@ export const Subtitulos: React.FC = () => {
           return <Linea key={i} palabras={l} fin={fin} />;
         })}
       </AbsoluteFill>
+      <Audio
+        src={staticFile('musica.mp3')}
+        volume={(f) =>
+          VOLUMEN_MUSICA *
+          interpolate(f, [0, 0.4 * FPS, durationInFrames - FUNDIDO_MUSICA * FPS, durationInFrames], [0, 1, 1, 0], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          })
+        }
+      />
+      {CORTES.map((t, i) => (
+        <Sequence key={`click${i}`} from={Math.round(t * FPS)} layout="none">
+          <Audio src={staticFile('click.wav')} volume={VOLUMEN_CLICK} />
+        </Sequence>
+      ))}
       {POPS.map((f, i) => (
         <Sequence key={`pop${i}`} from={f} layout="none">
           <Audio src={staticFile('pop.wav')} volume={VOLUMEN_POP} />
