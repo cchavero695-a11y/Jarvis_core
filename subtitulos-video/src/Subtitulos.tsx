@@ -143,16 +143,16 @@ export const Subtitulos: React.FC = () => {
   const total = durationInFrames / FPS;
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      {/* vídeo y subtítulos en la misma capa: el zoom afecta a los dos */}
+      {/* solo el vídeo hace zoom; los subtítulos quedan fijos encima */}
       <AbsoluteFill style={{transform: `scale(${escala})`, transformOrigin: ORIGEN}}>
         <OffthreadVideo src={staticFile('video.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
-        {lineas.map((l, i) => {
-          const siguiente = lineas[i + 1];
-          const ultima = l[l.length - 1].e + COLA;
-          const fin = siguiente ? siguiente[0].s - ADELANTO : Math.min(total, ultima);
-          return <Linea key={i} palabras={l} fin={fin} />;
-        })}
       </AbsoluteFill>
+      {lineas.map((l, i) => {
+        const siguiente = lineas[i + 1];
+        const ultima = l[l.length - 1].e + COLA;
+        const fin = siguiente ? siguiente[0].s - ADELANTO : Math.min(total, ultima);
+        return <Linea key={i} palabras={l} fin={fin} />;
+      })}
       <Audio
         src={staticFile('musica.mp3')}
         volume={(f) =>
