@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Easing, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {measureText} from '@remotion/layout-utils';
 import LINEAS from './lineas.json';
 
@@ -17,13 +17,16 @@ const TRACKING = '-0.045em';
 const ANCHO_MAX = 1000; // si una línea larga no cabe, se reduce solo lo necesario
 const CENTRO_Y = 1250; // altura de la línea en la referencia
 
-// Animación del vídeo de referencia: cada palabra sube desde abajo,
-// desenfocada y transparente, y se asienta con una salida suave.
-const ENTRADA = 0.25; // s por palabra
-const ADELANTO = 0.04; // s: aparece un instante antes de oírse
-const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+// Animación del vídeo de referencia, más marcada: cada palabra sube desde
+// bastante más abajo, desenfocada y transparente, y se asienta con un rebote suave
+// (muelle con un pequeño sobrepaso). Las palabras de una línea van escalonadas.
+const ADELANTO = 0.1; // s: aparece un instante antes de oírse
+const ESCALON = 0.09; // s mínimos entre palabras de la misma línea
+const SUBIDA = 1.15; // em de recorrido desde abajo
+const DESENFOQUE = 12; // px al empezar
+const MUELLE = {damping: 12, stiffness: 260, mass: 0.7}; // rebote suave
 const COLA = 0.6; // s que la última línea se queda tras la última palabra
-const SALIDA = 0.12; // s de fundido al cambiar de línea
+const SALIDA = 0.07; // s de fundido al cambiar de línea
 
 // Un solo tamaño para todo el vídeo: el de la referencia, o el mayor con el que
 // cabe la línea más larga (así el tamaño no salta de una línea a otra).
@@ -45,6 +48,9 @@ const Linea: React.FC<{palabras: Palabra[]; fin: number}> = ({palabras, fin}) =>
   const inicio = palabras[0].s - ADELANTO;
   if (t < inicio || t >= fin) return null;
   const tam = tamañoLinea(palabras.map((p) => p.w).join(' '));
+  // escalonado: cada palabra entra cuando se dice, pero nunca antes de ESCALON tras la anterior
+  const arranques: number[] = [];
+  palabras.forEach((p, i) => arranques.push(Math.max(p.s - ADELANTO, i ? arranques[i - 1] + ESCALON : -Infinity)));
   const salida = interpolate(t, [fin - SALIDA, fin], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <div
@@ -66,18 +72,19 @@ const Linea: React.FC<{palabras: Palabra[]; fin: number}> = ({palabras, fin}) =>
         opacity: salida,
       }}
     >
-      {palabras.map((p, i) => {
-        const a = p.s - ADELANTO;
-        const k = interpolate(t, [a, a + ENTRADA], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE});
-        const op = interpolate(t, [a, a + ENTRADA * 0.7], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+      {arranques.map((a, i) => {
+        const p = palabras[i];
+        const k = spring({frame: (t - a) * FPS, fps: FPS, config: MUELLE});
+        const op = interpolate(t, [a, a + 0.12], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+        const blur = Math.max(0, 1 - k) * DESENFOQUE;
         return (
           <span
             key={i}
             style={{
               display: 'inline-block',
               opacity: op,
-              transform: `translateY(${(1 - k) * 0.45}em)`,
-              filter: k < 1 ? `blur(${(1 - k) * 8}px)` : undefined,
+              transform: `translateY(${(1 - k) * SUBIDA}em)`,
+              filter: blur > 0.05 ? `blur(${blur}px)` : undefined,
             }}
           >
             {p.w}
