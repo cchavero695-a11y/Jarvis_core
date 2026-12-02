@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Easing, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {measureText} from '@remotion/layout-utils';
 import LINEAS from './lineas.json';
 
@@ -116,21 +116,30 @@ const escalaEn = (t: number) => {
   return tramo(t, 12, 14, PLANO_CERCANO, PLANO_ABIERTO, EASE_IN_OUT_ASIM); // 12–14 s: alejamiento
 };
 
+// Efecto de sonido: un pop de interfaz (sin graves) cada vez que entra una línea.
+const VOLUMEN_POP = 1.0; // ~11–12 dB por debajo de la voz: se oye claro, sin taparla
+
 export const Subtitulos: React.FC = () => {
   const escala = escalaEn(useCurrentFrame() / FPS);
   const {durationInFrames} = useVideoConfig();
   const total = durationInFrames / FPS;
   return (
     <AbsoluteFill style={{background: '#000'}}>
+      {/* vídeo y subtítulos en la misma capa: el zoom afecta a los dos */}
       <AbsoluteFill style={{transform: `scale(${escala})`, transformOrigin: ORIGEN}}>
         <OffthreadVideo src={staticFile('video.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        {lineas.map((l, i) => {
+          const siguiente = lineas[i + 1];
+          const ultima = l[l.length - 1].e + COLA;
+          const fin = siguiente ? siguiente[0].s - ADELANTO : Math.min(total, ultima);
+          return <Linea key={i} palabras={l} fin={fin} />;
+        })}
       </AbsoluteFill>
-      {lineas.map((l, i) => {
-        const siguiente = lineas[i + 1];
-        const ultima = l[l.length - 1].e + COLA;
-        const fin = Math.min(siguiente ? siguiente[0].s - ADELANTO : total, siguiente ? Math.max(ultima, siguiente[0].s - ADELANTO) : ultima);
-        return <Linea key={i} palabras={l} fin={fin} />;
-      })}
+      {lineas.map((l, i) => (
+        <Sequence key={`pop${i}`} from={Math.max(0, Math.round((l[0].s - ADELANTO) * FPS))} layout="none">
+          <Audio src={staticFile('pop.wav')} volume={VOLUMEN_POP} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 };
