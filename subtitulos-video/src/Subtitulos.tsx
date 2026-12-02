@@ -116,8 +116,17 @@ const escalaEn = (t: number) => {
   return tramo(t, 12, 14, PLANO_CERCANO, PLANO_ABIERTO, EASE_IN_OUT_ASIM); // 12–14 s: alejamiento
 };
 
-// Efecto de sonido: un pop de interfaz (sin graves) cada vez que entra una línea.
-const VOLUMEN_POP = 1.0; // ~11–12 dB por debajo de la voz: se oye claro, sin taparla
+// Efecto de sonido: un pop de interfaz (sin graves) cada vez que aparece una palabra,
+// sincronizado con su entrada escalonada.
+const VOLUMEN_POP = 0.6; // unos 4 dB menos que la versión por línea: hay muchos más pops
+
+// mismo cálculo de arranques escalonados que usa cada línea
+const arranquesDe = (palabras: Palabra[]) => {
+  const a: number[] = [];
+  palabras.forEach((p, i) => a.push(Math.max(p.s - ADELANTO, i ? a[i - 1] + ESCALON : -Infinity)));
+  return a;
+};
+const POPS = lineas.flatMap((l) => arranquesDe(l)).map((t) => Math.max(0, Math.round(t * FPS)));
 
 export const Subtitulos: React.FC = () => {
   const escala = escalaEn(useCurrentFrame() / FPS);
@@ -135,8 +144,8 @@ export const Subtitulos: React.FC = () => {
           return <Linea key={i} palabras={l} fin={fin} />;
         })}
       </AbsoluteFill>
-      {lineas.map((l, i) => (
-        <Sequence key={`pop${i}`} from={Math.max(0, Math.round((l[0].s - ADELANTO) * FPS))} layout="none">
+      {POPS.map((f, i) => (
+        <Sequence key={`pop${i}`} from={f} layout="none">
           <Audio src={staticFile('pop.wav')} volume={VOLUMEN_POP} />
         </Sequence>
       ))}
