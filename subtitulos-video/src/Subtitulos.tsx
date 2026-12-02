@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Easing, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {measureText} from '@remotion/layout-utils';
 import LINEAS from './lineas.json';
 
@@ -95,12 +95,36 @@ const Linea: React.FC<{palabras: Palabra[]; fin: number}> = ({palabras, fin}) =>
   );
 };
 
+
+/* ---------------------------------------------------------------- zooms
+   Cada zoom conserva su escala hasta el siguiente. Los cortes son saltos
+   bruscos de plano (sin transición). Solo se escala el vídeo: los subtítulos
+   se quedan fijos encima. */
+const PLANO_ABIERTO = 1;
+const PLANO_CERCANO = 1.38;
+const ORIGEN = '46% 33%'; // centrado en la cara
+const EASE_OUT_FUERTE = Easing.bezier(0.16, 1, 0.3, 1);
+const EASE_IN_OUT_ASIM = Easing.bezier(0.7, 0, 0.18, 1); // arranque lento, frenada larga
+
+const tramo = (t: number, a: number, b: number, de: number, aa: number, ease: (x: number) => number) =>
+  interpolate(t, [a, b], [de, aa], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease});
+
+const escalaEn = (t: number) => {
+  if (t < 3) return tramo(t, 0, 2.8, PLANO_CERCANO, PLANO_ABIERTO, EASE_OUT_FUERTE); // 0–2,8 s: alejamiento
+  if (t < 7.2) return PLANO_CERCANO; // 3 s: corte a plano cercano
+  if (t < 12) return tramo(t, 7.2, 10, PLANO_ABIERTO, PLANO_CERCANO, EASE_IN_OUT_ASIM); // 7,2 s: corte a abierto + acercamiento hasta 10 s
+  return tramo(t, 12, 14, PLANO_CERCANO, PLANO_ABIERTO, EASE_IN_OUT_ASIM); // 12–14 s: alejamiento
+};
+
 export const Subtitulos: React.FC = () => {
+  const escala = escalaEn(useCurrentFrame() / FPS);
   const {durationInFrames} = useVideoConfig();
   const total = durationInFrames / FPS;
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      <OffthreadVideo src={staticFile('video.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      <AbsoluteFill style={{transform: `scale(${escala})`, transformOrigin: ORIGEN}}>
+        <OffthreadVideo src={staticFile('video.mp4')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      </AbsoluteFill>
       {lineas.map((l, i) => {
         const siguiente = lineas[i + 1];
         const ultima = l[l.length - 1].e + COLA;
