@@ -234,7 +234,7 @@ const escalaEn = (t: number) => {
 
 // Efecto de sonido: un pop de interfaz (sin graves) cada vez que aparece una palabra,
 // sincronizado con su entrada escalonada.
-const VOLUMEN_POP = 0.6; // unos 4 dB menos que la versión por línea: hay muchos más pops
+const VOLUMEN_POP = 0.42; // ~3 dB menos que antes (pops y glitches de subtítulos)
 
 // mismo cálculo de arranques escalonados que usa cada línea
 const arranquesDe = (palabras: Palabra[]) => {
@@ -249,10 +249,10 @@ const FUNDIDO_MUSICA = 1.2; // s
 
 // Click de cámara muy suave en cada corte de plano (más bajo que los pops).
 const CORTES = [3, 7.2];
-const VOLUMEN_CLICK = 0.06; // pico ~ -26 dBFS, unos 10 dB por debajo de los pops
+const VOLUMEN_CLICK = 0.095; // ~4 dB más que antes: click de corte algo más presente
 
 const aFotogramas = (ls: Palabra[][]) => ls.flatMap((l) => arranquesDe(l)).map((t) => Math.max(0, Math.round(t * FPS)));
-// pops normales en los subtítulos corrientes; pop eléctrico (glitch) en los destacados,
+// pops normales en los subtítulos corrientes; click glitch seco en los destacados,
 // igualado en intensidad al pop normal
 const POPS = aFotogramas(lineas.filter((_, i) => !ESPECIALES[i]));
 const ZAPS = aFotogramas(lineas.filter((_, i) => ESPECIALES[i]));
@@ -290,7 +290,7 @@ export const Subtitulos: React.FC = () => {
       ))}
       {ZAPS.map((f, i) => (
         <Sequence key={`zap${i}`} from={f} layout="none">
-          <Audio src={staticFile('zap.wav')} volume={VOLUMEN_POP} />
+          <Audio src={staticFile('glitch.wav')} volume={VOLUMEN_POP} />
         </Sequence>
       ))}
       {POPS.map((f, i) => (
