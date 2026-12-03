@@ -2,10 +2,12 @@ import React from 'react';
 import {AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {measureText} from '@remotion/layout-utils';
 import LINEAS from './lineas.json';
+import ESPECIALES_JSON from './especiales.json';
 
 /** Palabra con su tiempo (segundos) según la transcripción. */
 type Palabra = {w: string; s: number; e: number};
 const lineas = LINEAS as Palabra[][];
+const ESPECIALES = ESPECIALES_JSON as Record<string, Disposicion>;
 
 export const FPS = 30;
 export const DURACION_S = 19.56;
@@ -33,7 +35,7 @@ const SALIDA = 0.07; // s de fundido al cambiar de línea
 let TAM_UNICO = 0;
 const tamañoLinea = (_texto: string) => {
   if (!TAM_UNICO) {
-    const anchos = lineas.map(
+    const anchos = lineas.filter((_, i) => !ESPECIALES[i]).map(
       (l) => measureText({text: l.map((p) => p.w).join(' '), fontFamily: FUENTE, fontSize: TAM, fontWeight: '400', letterSpacing: TRACKING}).width,
     );
     const max = Math.max(...anchos);
@@ -96,6 +98,120 @@ const Linea: React.FC<{palabras: Palabra[]; fin: number}> = ({palabras, fin}) =>
 };
 
 
+/* ------------------------------------------------- subtítulos destacados
+   Cuatro frases se componen como en las imágenes de referencia: una palabra
+   grande en negrita y las demás pequeñas a su alrededor. Usan la animación
+   del vídeo de referencia: cada palabra entra tapada por un bloque blanco con
+   resplandor que salta sobre distintas partes de la palabra y la deja limpia. */
+type Disposicion = 'success' | 'because' | 'stopped' | 'doing';
+const NEGRITA = '"Inter Display", Inter, sans-serif';
+const PESO_NEGRITA = 800;
+const TRACK_NEGRITA = -0.035; // em
+
+type Pieza = {i: number; texto: string; negrita?: boolean; tam?: number; ancho?: number; x: number; y: number; ancla: 'start' | 'end' | 'middle'};
+
+const medir = (texto: string, tam: number, negrita: boolean) =>
+  measureText({
+    text: texto,
+    fontFamily: negrita ? NEGRITA : FUENTE,
+    fontSize: tam,
+    fontWeight: negrita ? String(PESO_NEGRITA) : '400',
+    letterSpacing: negrita ? `${TRACK_NEGRITA}em` : TRACKING,
+  }).width;
+const tamParaAncho = (texto: string, ancho: number) => (100 * ancho) / medir(texto, 100, true);
+
+// coordenadas en el lienzo 1080×1920 (imágenes de referencia × 1,5); y = línea base
+const disponer = (tipo: Disposicion): Pieza[] => {
+  const CH = 88; // tamaño de las palabras pequeñas
+  if (tipo === 'success')
+    return [
+      {i: 0, texto: "I'm", x: 205, y: 1175, ancla: 'start', tam: CH},
+      {i: 1, texto: 'a', x: 205 + medir("I'm ", CH, false), y: 1175, ancla: 'start', tam: CH},
+      {i: 2, texto: 'success', negrita: true, ancho: 727, x: 558, y: 1290, ancla: 'middle'},
+      {i: 3, texto: 'story', x: 920, y: 1352, ancla: 'end', tam: CH},
+    ];
+  if (tipo === 'because')
+    return [
+      {i: 0, texto: 'Because', negrita: true, ancho: 687, x: 553, y: 1312, ancla: 'middle'},
+      {i: 1, texto: 'my', x: 892 - medir(' artistry', CH, false), y: 1378, ancla: 'end', tam: CH},
+      {i: 2, texto: 'artistry', x: 892, y: 1378, ancla: 'end', tam: CH},
+    ];
+  if (tipo === 'stopped') return [{i: 0, texto: 'stopped', negrita: true, ancho: 700, x: 540, y: 1312, ancla: 'middle'}];
+  return [
+    {i: 0, texto: 'To', x: 402, y: 1222, ancla: 'start', tam: 66},
+    {i: 1, texto: 'be', x: 402 + medir('To ', 66, false), y: 1222, ancla: 'start', tam: 66},
+    {i: 2, texto: 'doing', negrita: true, ancho: 620, x: 572, y: 1357, ancla: 'middle'},
+    {i: 3, texto: 'music', x: 878, y: 1222, ancla: 'end', tam: 66},
+  ];
+};
+
+// bloques del glitch por fotograma desde que entra la palabra: [desde, hasta] en fracción del ancho
+const GLITCH: ([number, number] | null)[] = [[0, 1], [0, 1], [0, 0.55], [0.42, 0.62], [0.55, 1]];
+
+const LineaEspecial: React.FC<{palabras: Palabra[]; fin: number; tipo: Disposicion}> = ({palabras, fin, tipo}) => {
+  const f = useCurrentFrame();
+  const t = f / FPS;
+  const arranques = arranquesDe(palabras);
+  if (t < arranques[0] || t >= fin) return null;
+  const salida = interpolate(t, [fin - SALIDA, fin], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const piezas = disponer(tipo);
+  return (
+    <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: salida, overflow: 'visible'}}>
+      <defs>
+        <filter id="brillo" x="-50%" y="-80%" width="200%" height="260%">
+          <feGaussianBlur stdDeviation="14" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      {piezas.map((p) => {
+        const a = arranques[p.i];
+        const df = Math.floor((t - a) * FPS);
+        if (df < 0) return null;
+        const tam = p.negrita ? tamParaAncho(p.texto, p.ancho!) : p.tam!;
+        const ancho = medir(p.texto, tam, !!p.negrita);
+        const x0 = p.ancla === 'start' ? p.x : p.ancla === 'end' ? p.x - ancho : p.x - ancho / 2;
+        const alto = tam * (p.negrita ? 0.78 : 0.8);
+        const bloque = df < GLITCH.length ? GLITCH[df] : null;
+        const tapada = df < 2; // los dos primeros fotogramas la palabra está bajo el bloque
+        return (
+          <g key={p.i}>
+            {!tapada && (
+              <text
+                x={p.x}
+                y={p.y}
+                textAnchor={p.ancla}
+                fill="#fff"
+                style={{
+                  fontFamily: p.negrita ? NEGRITA : FUENTE,
+                  fontWeight: p.negrita ? PESO_NEGRITA : 400,
+                  fontSize: tam,
+                  letterSpacing: p.negrita ? `${TRACK_NEGRITA}em` : TRACKING,
+                }}
+              >
+                {p.texto}
+              </text>
+            )}
+            {bloque && (
+              <rect
+                x={x0 + ancho * bloque[0] - 4}
+                y={p.y - alto - tam * 0.04}
+                width={ancho * (bloque[1] - bloque[0]) + 8}
+                height={alto + tam * 0.24}
+                fill="#fff"
+                filter="url(#brillo)"
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
 /* ---------------------------------------------------------------- zooms
    Cada zoom conserva su escala hasta el siguiente. Los cortes son saltos
    bruscos de plano (sin transición). Solo se escala el vídeo: los subtítulos
@@ -151,7 +267,7 @@ export const Subtitulos: React.FC = () => {
         const siguiente = lineas[i + 1];
         const ultima = l[l.length - 1].e + COLA;
         const fin = siguiente ? siguiente[0].s - ADELANTO : Math.min(total, ultima);
-        return <Linea key={i} palabras={l} fin={fin} />;
+        return ESPECIALES[i] ? <LineaEspecial key={i} palabras={l} fin={fin} tipo={ESPECIALES[i]} /> : <Linea key={i} palabras={l} fin={fin} />;
       })}
       <Audio
         src={staticFile('musica.mp3')}
