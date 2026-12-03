@@ -251,7 +251,11 @@ const FUNDIDO_MUSICA = 1.2; // s
 const CORTES = [3, 7.2];
 const VOLUMEN_CLICK = 0.06; // pico ~ -26 dBFS, unos 10 dB por debajo de los pops
 
-const POPS = lineas.flatMap((l) => arranquesDe(l)).map((t) => Math.max(0, Math.round(t * FPS)));
+const aFotogramas = (ls: Palabra[][]) => ls.flatMap((l) => arranquesDe(l)).map((t) => Math.max(0, Math.round(t * FPS)));
+// pops normales en los subtítulos corrientes; pop eléctrico (glitch) en los destacados,
+// igualado en intensidad al pop normal
+const POPS = aFotogramas(lineas.filter((_, i) => !ESPECIALES[i]));
+const ZAPS = aFotogramas(lineas.filter((_, i) => ESPECIALES[i]));
 
 export const Subtitulos: React.FC = () => {
   const escala = escalaEn(useCurrentFrame() / FPS);
@@ -282,6 +286,11 @@ export const Subtitulos: React.FC = () => {
       {CORTES.map((t, i) => (
         <Sequence key={`click${i}`} from={Math.round(t * FPS)} layout="none">
           <Audio src={staticFile('click.wav')} volume={VOLUMEN_CLICK} />
+        </Sequence>
+      ))}
+      {ZAPS.map((f, i) => (
+        <Sequence key={`zap${i}`} from={f} layout="none">
+          <Audio src={staticFile('zap.wav')} volume={VOLUMEN_POP} />
         </Sequence>
       ))}
       {POPS.map((f, i) => (
