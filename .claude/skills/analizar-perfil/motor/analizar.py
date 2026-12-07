@@ -195,17 +195,19 @@ def transcribir(video: Path) -> str:
     prompt = ("Transcribe literalmente todo lo que se dice en este audio, en el idioma original, sin traducir, "
               "sin resumir y sin añadir comentarios ni marcas de tiempo. Si solo hay música y nadie habla, "
               "responde exactamente: [sin voz]")
+    modelos = [modelo_gemini()] + [m for m in ("gemini-flash-latest", "gemini-flash-lite-latest") if m != modelo_gemini()]
     for intento in range(6):
         _espaciar()
+        mod = modelos[min(intento // 2, len(modelos) - 1)]  # cada 2 fallos prueba otro modelo
         try:
-            d = gm_post(f"/v1beta/models/{modelo_gemini()}:generateContent",
+            d = gm_post(f"/v1beta/models/{mod}:generateContent",
                         {"contents": [{"parts": [{"inline_data": {"mime_type": "audio/mp3", "data": b64}},
                                                  {"text": prompt}]}]})
             c = (d.get("candidates") or [{}])[0]
             t = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought"))
             return t.strip()
         except RuntimeError as e:
-            if "429" in str(e) or "503" in str(e) or "500" in str(e):
+            if any(c in str(e) for c in ("429", "503", "500", "404")):
                 time.sleep(20 * (intento + 1))
                 continue
             raise
