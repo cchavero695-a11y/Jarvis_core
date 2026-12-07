@@ -18,6 +18,13 @@ Ejemplo: `curl -s "https://api.scrapecreators.com/v1/instagram/profile?handle=US
 Si una llamada falla con 401/403 o «no rule allows host», la clave no está guardada: guía al usuario a
 Entorno «Default» → ⚙️ → Secretos de red → Agregar secreto (host y cabecera de la tabla, prefijo vacío).
 
+## Descargar vídeos de Pinterest: SIN créditos
+
+Nunca uses ScrapeCreators para Pinterest (el usuario no quiere gastar créditos ahí). Usa `yt-dlp`, que es gratis:
+resuelve el enlace corto con `curl -sS -L -o /dev/null -w "%{url_effective}" https://pin.it/XXXX` y descarga con
+`yt-dlp -f "bv*+ba/b" --merge-output-format mp4 <url del pin>` (mejor calidad disponible).
+Dominios permitidos en el entorno: `pin.it`, `api.pinterest.com`, `pinterest.com`, `www.pinterest.com`, `v1.pinimg.com`.
+
 ## Analizar un perfil a partir de su link
 
 Usa la skill **`analizar-perfil`** (barata: ~1 crédito por cada 12 reels, transcribe gratis con Gemini).
