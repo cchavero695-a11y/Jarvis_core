@@ -89,3 +89,10 @@ sesión abierta sobre este repositorio. Para la app de Claude, sube los zips de 
 Necesitan una clave de scrapecreators.com guardada como Secreto de red del entorno
 (host `api.scrapecreators.com`, cabecera `x-api-key`, sin prefijo). Ver `CLAUDE.md` para el flujo
 "analizar un perfil a partir de su link".
+
+## Skill "analizar-perfil": análisis en masa barato
+
+Carpeta `.claude/skills/analizar-perfil/`. Le pasas el link de un perfil de Instagram y cuántos reels quieres.
+Coste: 1 crédito de ScrapeCreators por el perfil + 1 por cada 12 reels (40 reels ≈ 5 créditos). Descargar los vídeos
+y transcribirlos con Gemini es gratis. Entrega un documento de tarjetas: perfil, temas y cada reel con sus números,
+descripción y guion completo.

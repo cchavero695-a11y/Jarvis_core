@@ -11,6 +11,7 @@ Claude nunca las ve. Por eso las variables de entorno pueden estar vacías: usa 
 |---|---|---|---|
 | Gemini (skill `ver-video`) | `generativelanguage.googleapis.com` | `x-goog-api-key` | `GEMINI_API_KEY` |
 | ScrapeCreators (skills de redes sociales) | `api.scrapecreators.com` | `x-api-key` | `SCRAPECREATORS_API_KEY` |
+| Vídeos de Instagram (descarga, sin clave) | `*.cdninstagram.com` (dominio permitido) | — | — |
 
 Ejemplo: `curl -s "https://api.scrapecreators.com/v1/instagram/profile?handle=USUARIO" -H "x-api-key: ${SCRAPECREATORS_API_KEY:-proxy}"`
 
@@ -18,6 +19,10 @@ Si una llamada falla con 401/403 o «no rule allows host», la clave no está gu
 Entorno «Default» → ⚙️ → Secretos de red → Agregar secreto (host y cabecera de la tabla, prefijo vacío).
 
 ## Analizar un perfil a partir de su link
+
+Usa la skill **`analizar-perfil`** (barata: ~1 crédito por cada 12 reels, transcribe gratis con Gemini).
+El flujo de abajo, con `/v2/instagram/media/transcript`, gasta 1 crédito por reel: úsalo solo si la skill falla.
+
 
 Cuando el usuario pase el link de un perfil (Instagram, TikTok, YouTube, Facebook…) para conocer su estrategia:
 
