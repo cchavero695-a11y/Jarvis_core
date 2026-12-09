@@ -2,7 +2,7 @@
 # Inicio automático de cada sesión de Claude Code en la nube (Jarvis_core).
 #  1. Skills del repositorio: comprueba que estén las de Remotion y claude-webkit y repone las que falten.
 #  2. Plugins de diseño (frontend-stack): los instala si faltan (también los declara .claude/settings.json).
-#  3. Proyecto del editor de video (repo editor-video junto a este): instala sus dependencias si cambiaron.
+#  3. Proyecto del editor de video (repo Line-time junto a este): instala sus dependencias si cambiaron.
 #  4. BananaBatch + quickstart Veo/Nano Banana (script anterior, sin cambios de comportamiento).
 # Cada bloque es independiente: si uno falla, avisa y sigue con el resto.
 set -uo pipefail
@@ -53,7 +53,7 @@ if command -v claude >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------- 3. Editor de video
-EDITOR_DIR="$TOOLS_DIR/editor-video"
+EDITOR_DIR="$TOOLS_DIR/line-time"
 if [ -f "$EDITOR_DIR/package.json" ]; then
   h="$EDITOR_DIR/node_modules/.session-start.sha256"
   if ! sha256sum --check --status "$h" 2>/dev/null; then
