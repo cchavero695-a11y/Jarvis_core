@@ -103,6 +103,15 @@ en **After Effects** cuando el usuario edite allí.
    (`--browser-executable`).
 4. Entrega el MP4 y di qué técnica del método usaste en cada parte.
 
+## Junto con las skills oficiales de Remotion
+Esta skill decide el **estilo** (qué se ve y cómo se siente). Para el **código**, sigue las skills oficiales
+instaladas en `.claude/skills/` (Remotion 4.0.549):
+- `remotion-markup`: animaciones con `interpolate()` y `Easing.bezier()`/`Easing.spring()`, transiciones,
+  motion blur, light leaks, fuentes, sonido (`sfx.md`) y detección de silencios (`silence-detection.md`).
+- `remotion-captions`: subtítulos en formato `Caption` de `@remotion/captions` (transcribir, mostrar, importar .srt).
+- `remotion-render` / `remotion-studio`: renderizar y previsualizar.
+Si el código de la plantilla y una skill oficial no coinciden, manda la skill oficial; el estilo lo marca esta.
+
 ## Fuente
 - Tutorial de edición de estilo UI minimal (After Effects) · https://youtu.be/5j4HmfgPCDI · visto el
   2026-11-20 con Gemini (YouTube bloqueado desde la nube). Transcripción y análisis visual en
