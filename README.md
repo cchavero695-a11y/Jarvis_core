@@ -96,3 +96,13 @@ Carpeta `.claude/skills/analizar-perfil/`. Le pasas el link de un perfil de Inst
 Coste: 1 crédito de ScrapeCreators por el perfil + 1 por cada 12 reels (40 reels ≈ 5 créditos). Descargar los vídeos
 y transcribirlos con Gemini es gratis. Entrega un documento de tarjetas: perfil, temas y cada reel con sus números,
 descripción y guion completo.
+
+## Inicio automático y skills de desarrollo web
+
+`.claude/hooks/session-start.sh` corre al abrir cada sesión en la nube y:
+1. repone las skills de Remotion (remotion-dev/skills) y de claude-webkit si faltara alguna;
+2. instala los plugins de diseño de JaimeJunr/claude-code-frontend-skills (frontend-stack, frontend-design,
+   impeccable, ui-ux-pro-max, taste, hallmark, emil-design-eng), también declarados en `.claude/settings.json`;
+3. instala las dependencias del proyecto `editor-video` si está clonado junto a este repositorio;
+4. instala BananaBatch y el quickstart Veo/Nano Banana.
+Origen y licencias: `.claude/skills/REMOTION-SKILLS-ORIGEN.md` y `.claude/skills/WEBKIT-SKILLS-ORIGEN.md`.
