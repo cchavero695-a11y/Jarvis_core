@@ -104,5 +104,19 @@ descripción y guion completo.
 2. instala los plugins de diseño de JaimeJunr/claude-code-frontend-skills (frontend-stack, frontend-design,
    impeccable, ui-ux-pro-max, taste, hallmark, emil-design-eng), también declarados en `.claude/settings.json`;
 3. instala las dependencias del proyecto `Line-time` si está clonado junto a este repositorio;
-4. instala BananaBatch y el quickstart Veo/Nano Banana.
+4. instala BananaBatch y el quickstart Veo/Nano Banana;
+5. instala yt-dlp, faster-whisper, MarkItDown y Colab CLI.
+La lista completa de repositorios elegidos está en `docs/repositorios-decisiones.md`.
 Origen y licencias: `.claude/skills/REMOTION-SKILLS-ORIGEN.md` y `.claude/skills/WEBKIT-SKILLS-ORIGEN.md`.
+
+## Herramientas de imágenes y video (sesiones en la nube)
+
+Cada sesión nueva de Claude Code en la nube que use este repositorio ejecuta
+`.claude/hooks/session-start.sh`, que instala junto a este repositorio:
+
+- **BananaBatch** (con Streamlit): `bananabatch generate -i prompts.csv` o
+  `streamlit run $BANANABATCH_DIR/bananabatch/gui/app.py`
+- **Quickstart Veo 3.1 / Nano Banana** (tu fork):
+  `cd $VEO_QUICKSTART_DIR && npm run dev`
+
+Ambas leen la clave de `GEMINI_PAID_API_KEY` (ver `docs/clave-gemini-pago.md`).
