@@ -196,9 +196,18 @@ def analizar(args) -> int:
         pregunta = PROMPT_BASE if not args.pregunta else (
             "Mira y escucha este vídeo completo y responde en español, sin inventar nada que no esté "
             "en el vídeo, citando las marcas de tiempo [mm:ss] relevantes:\n\n" + args.pregunta)
-        print(f"Gemini ({modelo}) está viendo y escuchando el vídeo...", file=sys.stderr, flush=True)
-        d = _json("POST", f"{BASE}/v1beta/models/{modelo}:generateContent",
-                  {"contents": [{"role": "user", "parts": [parte, {"text": pregunta}]}]}, tiempo=900)
+        candidatos = [modelo] + [m for m in ("gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest")
+                                 if m != modelo and not args.modelo]
+        for i, modelo in enumerate(candidatos):
+            print(f"Gemini ({modelo}) está viendo y escuchando el vídeo...", file=sys.stderr, flush=True)
+            try:
+                d = _json("POST", f"{BASE}/v1beta/models/{modelo}:generateContent",
+                          {"contents": [{"role": "user", "parts": [parte, {"text": pregunta}]}]}, tiempo=900)
+                break
+            except RuntimeError as e:  # modelo saturado (503/429) o retirado (404): prueba el siguiente
+                if i == len(candidatos) - 1 or not any(c in str(e) for c in ("503", "429", "404", "500")):
+                    raise
+                print(f"  {modelo} no disponible ahora, pruebo otro...", file=sys.stderr, flush=True)
         if subido:
             borrar(subido["name"])
         cands = d.get("candidates") or []

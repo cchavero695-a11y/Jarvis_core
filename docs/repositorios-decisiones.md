@@ -43,5 +43,5 @@ script, pero seguirá ahí.
 ## Skill propia importante: analizar-perfil
 
 Combina ScrapeCreators + yt-dlp + Gemini para analizar los reels de un perfil gastando muy pocos créditos
-(1 por el perfil y 1 por cada 12 reels; descargar y transcribir es gratis). Está en la rama
-`claude/intelligent-clarke-853bfu`, carpeta `.claude/skills/analizar-perfil/` (creada el 7/12/2026).
+(1 por el perfil y 1 por cada 12 reels; descargar y transcribir es gratis). Está en
+`.claude/skills/analizar-perfil/` (creada el 7/12/2026). Desde el 16/12/2026 está en esta rama junto con todo lo demás.
