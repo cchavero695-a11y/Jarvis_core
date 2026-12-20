@@ -1,7 +1,7 @@
 # Reglas de composición de texto
 
-Estado: **borrador en construcción**. Composiciones 1 y 3 completas; composición 2 con reglas generales
-(falta la medición al detalle). Pendientes: animaciones, tipografía exacta, reglas de coherencia finales.
+Estado: **borrador en construcción**. Las 3 composiciones tienen zona, estilo y reglas internas.
+Pendientes: animaciones, tipografía exacta y reglas de coherencia finales.
 
 ## Medidas
 
@@ -64,17 +64,30 @@ Estado: **borrador en construcción**. Composiciones 1 y 3 completas; composici�
 
 **Estilo:** bold apretada, en blanco; normalmente con una palabra dominante en color de acento.
 
-**Reglas internas (generales):**
+**Reglas internas:**
 
 1. **Uso:** el planteamiento de una idea. Se queda en pantalla mientras la composición 1 da el remate delante.
-2. **Se arma palabra a palabra**, al ritmo de la voz, en orden de arriba abajo.
-3. **Tamaño por importancia:**
-   - palabras de unión (artículos, posesivos, "to be", "that I'm"): pequeñas;
-   - palabras de contenido: grandes;
-   - dominante: en color.
-4. Si coincide en pantalla con una dominante de la composición 1, cada una va en un tono distinto del acento.
+2. **Se arma palabra a palabra**, al ritmo de la voz, de arriba abajo.
+3. **Reparto en líneas:**
+   - Cada palabra de contenido va sola en su línea.
+   - Las palabras de unión cortas pueden ir de dos en dos ("you have", "to be", "that I'm").
+   - Entre 3 y 6 líneas.
+4. **Tres tamaños dentro del bloque.** Se miden por la altura de las minúsculas (x):
 
-**Pendiente:** reparto de palabras en líneas, alineación y tamaño exacto de cada nivel.
+   | Nivel | Qué palabras | Tamaño relativo | Medido |
+   |---|---|---|---|
+   | **D** · dominante | la palabra clave, una por bloque | 1 | 0,25–0,33 caras |
+   | **M** · contenido | verbos, sustantivos | ~0,65 de D | 0,14–0,25 caras |
+   | **P** · unión | artículos, preposiciones, posesivos | ~0,45 de D | 0,08–0,22 caras |
+
+   - La dominante es la más grande del bloque. Normalmente va en color de acento; si va en blanco, se distingue solo por tamaño.
+   - Una letra suelta en mayúscula ("I") sube a nivel M.
+5. **El bloque mide ~1 cara de alto** (0,8–1,35). Con pocas líneas, todas crecen; con muchas, se achican.
+6. **Alineación a la izquierda**, empezando justo en el borde de la cara (el pelo tapa las primeras letras). El borde derecho queda irregular.
+7. **Palabras cortas sueltas** (1–3 letras: "to", "for", "I") pueden desplazarse a la derecha para encajar en el hueco que deja la línea de al lado.
+8. **Interlineado muy cerrado** (~0,7–0,8 de la altura de la letra): las líneas se tocan o se montan un poco.
+9. **Posición vertical:** la parte de arriba del bloque va entre la frente y los ojos; el bloque cubre la altura de la cara y puede pasar un poco de la barbilla.
+10. Si coincide en pantalla con una dominante de la composición 1, cada una va en un tono distinto del acento.
 
 ---
 
